@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<title>Snake</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream: #f2ead8;
+  --ink:   #1a1a14;
+  --red:   #d63c2a;
+  --olive: #6b7a2e;
+  --tan:   #c4a97a;
+  --paper: #e8dfc8;
+  --yellow:#e8b84b;
+  --stamp: #8b4513;
+}
+
+html, body {
+  height: 100%;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  background-size: 300px 300px;
+  overflow: hidden;
+  user-select: none;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 20px;
+  max-width: 540px;
+  width: 100%;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 5px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3.5rem, 12vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 5px;
+}
+
+.issue-tag {
+  font-size: 0.52rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--red);
+  font-weight: 700;
+  border: 1.5px solid var(--red);
+  padding: 2px 6px;
+  display: inline-block;
+}
+
+.tagline {
+  font-size: 0.44rem;
+  letter-spacing: 0.1em;
+  color: #888;
+  text-transform: uppercase;
+}
+
+/* SPEED TRACK */
+.speed-track {
+  height: 4px;
+  background: #d4c9b0;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.speed-fill {
+  height: 100%;
+  background: var(--olive);
+  transition: width 0.5s, background 0.3s;
+}
+
+.speed-fill.danger { background: var(--red); }
+
+/* SCORES */
+.scores-row {
+  display: flex;
+  gap: 0;
+  width: 100%;
+  margin-bottom: 10px;
+  border: 2px solid var(--ink);
+}
+
+.score-cell {
+  flex: 1;
+  padding: 5px 10px;
+  border-right: 2px solid var(--ink);
+}
+
+.score-cell:last-child { border-right: none; }
+
+.score-cell .lbl {
+  font-size: 0.4rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #777;
+  display: block;
+  margin-bottom: 1px;
+}
+
+.score-cell .val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+  transition: color 0.15s;
+}
+
+.score-cell .val.pop { color: var(--red); }
+
+.level-cell {
+  background: var(--ink);
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  min-width: 72px;
+}
+
+.level-cell .lbl { color: rgba(242,234,216,0.45); }
+.level-cell .val { color: var(--cream); }
+
+/* ARENA */
+.arena-wrap {
+  position: relative;
+  border: 3px solid var(--ink);
+  width: 100%;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  -ms-interpolation-mode: nearest-neighbor;
+}
+
+/* Registration marks */
+.rm {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.rm::before, .rm::after {
+  content: '';
+  position: absolute;
+  background: var(--ink);
+}
+.rm.tl { top:-2px; left:-2px; }
+.rm.tr { top:-2px; right:-2px; transform:rotate(90deg); }
+.rm.bl { bottom:-2px; left:-2px; transform:rotate(270deg); }
+.rm.br { bottom:-2px; right:-2px; transform:rotate(180deg); }
+.rm::before { width:1.5px; height:9px; top:3px; left:6px; }
+.rm::after  { width:9px; height:1.5px; top:6px; left:3px; }
+
+/* OVERLAY */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(242,234,216,0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.overlay.gone { display: none; }
+
+.ov-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.2rem, 9vw, 4rem);
+  letter-spacing: 0.08em;
+  line-height: 1.05;
+  text-align: center;
+  color: var(--ink);
+}
+
+.ov-title.red { color: var(--red); }
+
+.ov-sub {
+  font-size: 0.46rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #777;
+  text-align: center;
+  line-height: 2.2;
+  padding: 0 16px;
+}
+
+.ov-score-big {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.8rem, 10vw, 3.2rem);
+  color: var(--red);
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.ov-score-label {
+  font-size: 0.4rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #999;
+  margin-top: -4px;
+}
+
+.ov-new-record {
+  font-size: 0.46rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  background: var(--red);
+  color: var(--cream);
+  padding: 3px 10px;
+  font-weight: 700;
+}
+
+.btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 700;
+  font-size: 0.56rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 10px 26px;
+  background: var(--ink);
+  color: var(--cream);
+  border: none;
+  cursor: pointer;
+  position: relative;
+  top: 0;
+  box-shadow: 3px 3px 0 var(--tan);
+  transition: background 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover { background: var(--red); box-shadow: 3px 3px 0 #8b1a0d; }
+.btn:active { top: 2px; box-shadow: 1px 1px 0 var(--tan); }
+
+/* BOTTOM BAR */
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1.5px solid var(--ink);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.info-bit {
+  font-size: 0.4rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #999;
+}
+
+.info-bit strong { color: var(--ink); font-weight: 700; }
+
+.btns-group { display: flex; gap: 6px; }
+
+.ctrl-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.4rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: all 0.08s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ctrl-btn:hover { background: var(--ink); color: var(--cream); }
+.ctrl-btn:active { box-shadow: 0 0; transform: translate(2px,2px); }
+
+/* DPAD */
+.dpad {
+  display: none;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+  gap: 4px;
+  margin-top: 10px;
+  align-self: center;
+}
+
+@media (pointer: coarse) { 
+  .dpad { 
+    display: grid; 
+    margin-top: 12px;
+    margin-bottom: 4px;
+  }
+  
+  .info-bit {
+    font-size: 0.35rem;
+  }
+  
+  .ctrl-btn {
+    padding: 6px 12px;
+    font-size: 0.45rem;
+  }
+}
+
+.dp {
+  font-size: 1rem;
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: all 0.07s;
+  color: var(--ink);
+  font-weight: bold;
+  background: var(--cream);
+}
+
+.dp:active {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: 0 0;
+  transform: translate(2px,2px);
+}
+
+.dp.x { visibility: hidden; pointer-events: none; }
+
+/* ============================================ */
+/* RESPONSIVE MOBILE DESIGN - TAMBAHAN */
+/* ============================================ */
+
+/* Mobile landscape */
+@media (max-width: 600px) and (orientation: landscape) {
+  .page {
+    padding: 8px 12px;
+    max-width: 100%;
+  }
+  
+  .header {
+    margin-bottom: 4px;
+  }
+  
+  .title {
+    font-size: clamp(2rem, 8vw, 3rem);
+  }
+  
+  .scores-row {
+    margin-bottom: 6px;
+  }
+  
+  .score-cell .val {
+    font-size: 1.2rem;
+  }
+  
+  .level-cell {
+    padding: 5px 8px;
+    min-width: 60px;
+  }
+  
+  .dpad {
+    display: none;
+  }
+  
+  .bottom-bar {
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+}
+
+/* Mobile portrait - small devices */
+@media (max-width: 480px) {
+  .page {
+    padding: 10px 12px;
+  }
+  
+  .header {
+    gap: 8px;
+  }
+  
+  .title {
+    font-size: clamp(2.5rem, 10vw, 3.8rem);
+  }
+  
+  .issue-tag {
+    font-size: 0.48rem;
+    padding: 1px 4px;
+  }
+  
+  .tagline {
+    font-size: 0.4rem;
+  }
+  
+  .scores-row {
+    margin-bottom: 6px;
+  }
+  
+  .score-cell {
+    padding: 3px 6px;
+  }
+  
+  .score-cell .lbl {
+    font-size: 0.35rem;
+  }
+  
+  .score-cell .val {
+    font-size: 1.3rem;
+  }
+  
+  .level-cell {
+    padding: 3px 10px;
+    min-width: 55px;
+  }
+  
+  .bottom-bar {
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+  
+  .info-bit {
+    font-size: 0.35rem;
+  }
+  
+  .ctrl-btn {
+    padding: 4px 8px;
+    font-size: 0.38rem;
+  }
+  
+  .arena-wrap {
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+}
+
+/* Extra small devices */
+@media (max-width: 380px) {
+  .page {
+    padding: 6px 8px;
+  }
+  
+  .title {
+    font-size: clamp(2rem, 9vw, 3rem);
+  }
+  
+  .score-cell .val {
+    font-size: 1.1rem;
+  }
+  
+  .score-cell .lbl {
+    font-size: 0.3rem;
+    letter-spacing: 0.15em;
+  }
+  
+  .level-cell {
+    padding: 3px 6px;
+    min-width: 48px;
+  }
+  
+  .ctrl-btn {
+    padding: 3px 6px;
+    font-size: 0.35rem;
+  }
+  
+  .info-bit {
+    font-size: 0.3rem;
+  }
+  
+  .dpad {
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(3, 40px);
+    gap: 3px;
+  }
+  
+  .dp {
+    font-size: 0.85rem;
+  }
+  
+  .overlay {
+    gap: 8px;
+  }
+  
+  .ov-title {
+    font-size: clamp(1.8rem, 8vw, 3rem);
+  }
+  
+  .ov-sub {
+    font-size: 0.42rem;
+    line-height: 1.8;
+  }
+  
+  .btn {
+    padding: 8px 20px;
+    font-size: 0.52rem;
+  }
+}
+
+/* Height constraints for short screens */
+@media (max-height: 700px) {
+  .page {
+    padding: 8px 16px;
+  }
+  
+  .dpad {
+    margin-top: 6px;
+    margin-bottom: 2px;
+  }
+  
+  .dpad {
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(3, 38px);
+  }
+  
+  .scores-row {
+    margin-bottom: 5px;
+  }
+  
+  .score-cell .val {
+    font-size: 1.2rem;
+  }
+}
+
+/* Very short screens (landscape on small phones) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .page {
+    padding: 5px 10px;
+  }
+  
+  .title {
+    font-size: clamp(1.5rem, 6vw, 2.2rem);
+  }
+  
+  .scores-row {
+    margin-bottom: 3px;
+  }
+  
+  .score-cell .val {
+    font-size: 0.9rem;
+  }
+  
+  .score-cell .lbl {
+    font-size: 0.28rem;
+  }
+  
+  .level-cell {
+    padding: 2px 5px;
+    min-width: 45px;
+  }
+  
+  .bottom-bar {
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+  
+  .dpad {
+    display: none;
+  }
+  
+  .info-bit {
+    font-size: 0.3rem;
+  }
+}
+
+/* iPad and tablets */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .page {
+    max-width: 600px;
+    padding: 24px;
+  }
+  
+  .title {
+    font-size: 5rem;
+  }
+  
+  .score-cell .val {
+    font-size: 1.8rem;
+  }
+  
+  .dpad {
+    grid-template-columns: repeat(3, 55px);
+    grid-template-rows: repeat(3, 55px);
+  }
+  
+  .dp {
+    font-size: 1.2rem;
+  }
+  
+  .ctrl-btn {
+    padding: 7px 14px;
+    font-size: 0.48rem;
+  }
+}
+
+/* Prevent zoom on input focus for mobile */
+@media (max-width: 768px) {
+  input, select, textarea, button {
+    font-size: 16px;
+  }
+  
+  .btn, .ctrl-btn, .dp {
+    touch-action: manipulation;
+  }
+}
+
+/* Better touch targets */
+@media (pointer: coarse) {
+  .ctrl-btn {
+    min-height: 32px;
+    min-width: 60px;
+  }
+  
+  .btn {
+    min-height: 44px;
+    min-width: 120px;
+  }
+}
+
+/* Smooth transitions for all interactive elements */
+.btn, .ctrl-btn, .dp {
+  transition: all 0.08s linear;
+}
+
+/* Ensure canvas maintains aspect ratio */
+.arena-wrap {
+  display: flex;
+  justify-content: center;
+  background: var(--paper);
+}
+
+canvas {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+/* Fix for iOS Safari 100vh issue */
+@supports (-webkit-touch-callout: none) {
+  html, body {
+    height: -webkit-fill-available;
+  }
+}
+
+/* Loading optimizations */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="title">Snake</div>
+    <div class="header-meta">
+      <span class="issue-tag">PAPER EDITION</span>
+      <span class="tagline">Fun And · Child</span>
+    </div>
+  </div>
+
+  <div class="speed-track"><div class="speed-fill" id="spd" style="width:5%"></div></div>
+
+  <div class="scores-row">
+    <div class="score-cell">
+      <span class="lbl">Skor</span>
+      <span class="val" id="sScore">0</span>
+    </div>
+    <div class="score-cell">
+      <span class="lbl">Rekor</span>
+      <span class="val" id="sHi">0</span>
+    </div>
+    <div class="score-cell">
+      <span class="lbl">Panjang</span>
+      <span class="val" id="sLen">3</span>
+    </div>
+    <div class="score-cell level-cell">
+      <span class="lbl">Level</span>
+      <span class="val" id="sLvl">1</span>
+    </div>
+  </div>
+
+  <div class="arena-wrap">
+    <canvas id="c" width="484" height="484" style="width:100%;height:auto;max-width:484px;aspect-ratio:1/1"></canvas>
+    <div class="rm tl"></div><div class="rm tr"></div>
+    <div class="rm bl"></div><div class="rm br"></div>
+
+    <div class="overlay" id="ov">
+      <div class="ov-title" id="ovT">MULAI<br>MAIN?</div>
+      <div class="ov-sub" id="ovS">ARROW / WASD → GERAK<br>SPACE → PAUSE<br>Fun And<br>Child</div>
+      <button class="btn" id="ovB">▶ PLAY</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="info-bit" id="hint">ARROW / WASD &nbsp;·&nbsp; SPACE = PAUSE</div>
+    <div class="btns-group">
+      <button class="ctrl-btn" id="btnPause">PAUSE</button>
+      <button class="ctrl-btn" id="btnRestart">RESTART</button>
+    </div>
+  </div>
+
+  <div class="dpad">
+    <div class="dp x"></div>
+    <button class="dp" id="dU">↑</button>
+    <div class="dp x"></div>
+    <button class="dp" id="dL">←</button>
+    <div class="dp x"></div>
+    <button class="dp" id="dR">→</button>
+    <div class="dp x"></div>
+    <button class="dp" id="dD">↓</button>
+    <div class="dp x"></div>
+  </div>
+
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ── CONFIG ── */
+const COLS    = 22;
+const ROWS    = 22;
+const CELL    = 22;
+const BASE_MS = 160;
+const MIN_MS  = 65;
+const LVL_PTS = 80;
+const PTS_FOOD= 10;
+const PTS_STAR= 35;
+
+/* ── CANVAS ── */
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+canvas.width  = COLS * CELL;
+canvas.height = ROWS * CELL;
+
+/* ── DOM ── */
+const ov       = document.getElementById('ov');
+const ovT      = document.getElementById('ovT');
+const ovS      = document.getElementById('ovS');
+const ovB      = document.getElementById('ovB');
+const sScore   = document.getElementById('sScore');
+const sHi      = document.getElementById('sHi');
+const sLen     = document.getElementById('sLen');
+const sLvl     = document.getElementById('sLvl');
+const spdBar   = document.getElementById('spd');
+const btnPause = document.getElementById('btnPause');
+const btnRestart=document.getElementById('btnRestart');
+
+/* ── COLORS ── */
+const CL = {
+  bg:    '#e8dfc8',
+  dot:   '#d4c9b0',
+  ink:   '#1a1a14',
+  red:   '#d63c2a',
+  olive: '#6b7a2e',
+  tan:   '#c4a97a',
+  cream: '#f2ead8',
+  yel:   '#e8b84b',
+};
+
+/* ── STATE ── */
+let snake, dir, queued, food, star, score, hi, level,
+    tickMs, dead, paused, running, tid, frame, parts;
+
+hi = Number(localStorage.getItem('snk2_hi') || 0);
+sHi.textContent = hi;
+
+/* ── INIT ── */
+function init() {
+  const mx = Math.floor(COLS/2), my = Math.floor(ROWS/2);
+  snake  = [{x:mx,y:my},{x:mx-1,y:my},{x:mx-2,y:my}];
+  dir    = {x:1,y:0};
+  queued = {x:1,y:0};
+  score  = 0;
+  level  = 1;
+  tickMs = BASE_MS;
+  dead   = false;
+  paused = false;
+  star   = null;
+  frame  = 0;
+  parts  = [];
+  spawnFood();
+  refreshUI();
+}
+
+/* ── FOOD ── */
+function isFree(p) {
+  return !snake.some(s=>s.x===p.x&&s.y===p.y) &&
+         !(food&&food.x===p.x&&food.y===p.y);
+}
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+
+function spawnFood() {
+  let p, t=0;
+  do { p={x:rnd(COLS),y:rnd(ROWS)}; t++; } while (!isFree(p)&&t<500);
+  food = p;
+}
+
+function spawnStar() {
+  let p, t=0;
+  do { p={x:rnd(COLS),y:rnd(ROWS)}; t++; } while (!isFree(p)&&t<500);
+  star = {x:p.x, y:p.y, ttl:70};
+}
+
+/* ── PARTICLES ── */
+function burst(cx,cy,col,n=7){
+  for(let i=0;i<n;i++){
+    const a = (Math.PI*2/n)*i + Math.random()*0.5;
+    const s = 1.4 + Math.random()*2;
+    parts.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+      life:16+rnd(10), max:16+rnd(10), r:1.8+Math.random()*2, col});
+  }
+}
+
+/* ── LOOP ── */
+function loop(){
+  clearTimeout(tid);
+  tid = setTimeout(tick, tickMs);
+}
+
+function tick(){
+  if(paused||dead) return;
+  dir = {...queued};
+
+  const head = {
+    x: (snake[0].x + dir.x + COLS) % COLS,
+    y: (snake[0].y + dir.y + ROWS) % ROWS,
+  };
+
+  // self collision only — walls are safe
+  if(snake.some(s=>s.x===head.x&&s.y===head.y)){
+    triggerDeath(); return;
+  }
+
+  snake.unshift(head);
+  let ate = false;
+
+  if(head.x===food.x && head.y===food.y){
+    burst(food.x*CELL+CELL/2, food.y*CELL+CELL/2, CL.red, 8);
+    score += PTS_FOOD * level;
+    ate = true;
+    spawnFood();
+    upLevel();
+    if(!star && Math.random()<0.22) spawnStar();
+    popEl(sScore);
+  }
+
+  if(star && head.x===star.x && head.y===star.y){
+    burst(star.x*CELL+CELL/2, star.y*CELL+CELL/2, CL.yel, 11);
+    score += PTS_STAR * level;
+    ate = true;
+    star = null;
+    upLevel();
+    popEl(sScore);
+  }
+
+  if(!ate) snake.pop();
+  if(star){ star.ttl--; if(star.ttl<=0) star=null; }
+
+  parts = parts.filter(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.09; p.life--; return p.life>0;
+  });
+
+  frame++;
+  refreshUI();
+  draw();
+  loop();
+}
+
+function upLevel(){
+  const nl = 1 + Math.floor(score/LVL_PTS);
+  if(nl>level){ level=nl; tickMs=Math.max(MIN_MS,BASE_MS-(level-1)*9); }
+}
+
+/* ── DEATH ── */
+function triggerDeath(){
+  dead=true; running=false;
+  const newHi = score>hi;
+  if(newHi){ hi=score; localStorage.setItem('snk2_hi',hi); }
+  flashDead(()=>showOv('dead', newHi));
+}
+
+function flashDead(cb){
+  let f=0;
+  (function step(){
+    ctx.save();
+    ctx.fillStyle = f%2===0?'rgba(214,60,42,0.32)':'rgba(232,223,200,0.4)';
+    snake.forEach(s=>ctx.fillRect(s.x*CELL,s.y*CELL,CELL,CELL));
+    ctx.restore();
+    f++; if(f<10) requestAnimationFrame(step); else cb();
+  })();
+}
+
+/* ── DRAW ── */
+function draw(){
+  // background
+  ctx.fillStyle = CL.bg;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // dot grid
+  ctx.fillStyle = CL.dot;
+  for(let x=0;x<COLS;x++) for(let y=0;y<ROWS;y++)
+    ctx.fillRect(x*CELL+CELL/2-0.8, y*CELL+CELL/2-0.8, 1.6,1.6);
+
+  // star bonus
+  if(star) drawStar(star);
+
+  // food
+  drawFood(food);
+
+  // particles
+  for(const p of parts){
+    ctx.save();
+    ctx.globalAlpha = p.life/p.max;
+    ctx.fillStyle = p.col;
+    ctx.fillRect(p.x-p.r/2, p.y-p.r/2, p.r, p.r);
+    ctx.restore();
+  }
+
+  // snake
+  drawSnake();
+}
+
+function drawFood(f){
+  const x=f.x*CELL, y=f.y*CELL;
+  const pulse = Math.sin(frame*0.17)*0.8;
+
+  ctx.fillStyle = CL.cream;
+  ctx.fillRect(x+3,y+3,CELL-6,CELL-6);
+
+  ctx.fillStyle = CL.red;
+  ctx.beginPath();
+  ctx.arc(x+CELL/2, y+CELL/2, 5+pulse, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.strokeStyle = CL.cream;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(x+CELL/2-3,y+CELL/2); ctx.lineTo(x+CELL/2+3,y+CELL/2);
+  ctx.moveTo(x+CELL/2,y+CELL/2-3); ctx.lineTo(x+CELL/2,y+CELL/2+3);
+  ctx.stroke();
+
+  ctx.strokeStyle = CL.red;
+  ctx.lineWidth=1;
+  ctx.strokeRect(x+3,y+3,CELL-6,CELL-6);
+}
+
+function drawStar(s){
+  const x=s.x*CELL+CELL/2, y=s.y*CELL+CELL/2;
+  const fade = s.ttl<20 ? s.ttl/20 : 1;
+  ctx.save();
+  ctx.globalAlpha=fade;
+
+  ctx.fillStyle=CL.cream;
+  ctx.beginPath();
+  ctx.moveTo(x,y-9); ctx.lineTo(x+9,y); ctx.lineTo(x,y+9); ctx.lineTo(x-9,y);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle=CL.yel;
+  ctx.beginPath();
+  ctx.moveTo(x,y-7); ctx.lineTo(x+7,y); ctx.lineTo(x,y+7); ctx.lineTo(x-7,y);
+  ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle=CL.ink;
+  ctx.beginPath(); ctx.arc(x,y,1.5,0,Math.PI*2); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawSnake(){
+  const len=snake.length;
+  snake.forEach((seg,i)=>{
+    const x=seg.x*CELL, y=seg.y*CELL;
+    const t=i/len;
+    const isHead=i===0;
+    const pad=isHead?1:2;
+    const sz=CELL-pad*2;
+
+    let fc;
+    if(isHead){ fc=CL.ink; }
+    else {
+      // ink → olive along body
+      const r=Math.round(0x1a+(0x6b-0x1a)*t);
+      const g=Math.round(0x1a+(0x7a-0x1a)*t);
+      const b=Math.round(0x14+(0x2e-0x14)*t);
+      fc=`rgb(${r},${g},${b})`;
+    }
+
+    ctx.fillStyle=fc;
+    ctx.fillRect(x+pad,y+pad,sz,sz);
+
+    ctx.strokeStyle=isHead?'rgba(0,0,0,0.5)':'rgba(0,0,0,0.15)';
+    ctx.lineWidth=isHead?1.5:0.75;
+    ctx.strokeRect(x+pad,y+pad,sz,sz);
+
+    // hatch pattern on alternating segments
+    if(!isHead && i%3===0){
+      ctx.save();
+      ctx.strokeStyle='rgba(0,0,0,0.1)';
+      ctx.lineWidth=0.75;
+      ctx.beginPath();
+      ctx.moveTo(x+pad,y+pad+sz);
+      ctx.lineTo(x+pad+sz,y+pad);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if(isHead){
+      // eyes based on direction
+      let e1,e2;
+      if(dir.x===1)       { e1={x:x+CELL-5,y:y+5};      e2={x:x+CELL-5,y:y+CELL-6}; }
+      else if(dir.x===-1) { e1={x:x+4,     y:y+5};      e2={x:x+4,     y:y+CELL-6}; }
+      else if(dir.y===-1) { e1={x:x+5,     y:y+4};      e2={x:x+CELL-6,y:y+4}; }
+      else                { e1={x:x+5,     y:y+CELL-5}; e2={x:x+CELL-6,y:y+CELL-5}; }
+
+      ctx.fillStyle=CL.cream;
+      ctx.fillRect(e1.x-2,e1.y-2,4,4);
+      ctx.fillRect(e2.x-2,e2.y-2,4,4);
+      ctx.fillStyle=CL.ink;
+      ctx.fillRect(e1.x-1,e1.y-1,2,2);
+      ctx.fillRect(e2.x-1,e2.y-1,2,2);
+    }
+  });
+}
+
+/* ── UI ── */
+function refreshUI(){
+  sScore.textContent=score;
+  sHi.textContent=hi;
+  sLen.textContent=snake.length;
+  sLvl.textContent=level;
+  const pct=Math.round((1-(tickMs-MIN_MS)/(BASE_MS-MIN_MS))*100);
+  spdBar.style.width=pct+'%';
+  spdBar.className='speed-fill'+(pct>70?' danger':'');
+}
+
+function popEl(el){
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  setTimeout(()=>el.classList.remove('pop'),220);
+}
+
+/* ── OVERLAY ── */
+function showOv(type, newRecord){
+  ov.classList.remove('gone');
+  // cleanup dynamic elements
+  ov.querySelectorAll('.ov-score-big,.ov-score-label,.ov-new-record').forEach(e=>e.remove());
+
+  if(type==='start'){
+    ovT.className='ov-title';
+    ovT.innerHTML='MULAI<br>MAIN?';
+    ovS.innerHTML='ARROW / WASD → GERAK<br>SPACE → PAUSE<br>Fun And Child';
+    ovB.textContent='▶ PLAY';
+  }
+
+  if(type==='dead'){
+    ovT.className='ov-title red';
+    ovT.innerHTML='GAME<br>OVER';
+    ovS.textContent='';
+
+    const sb=document.createElement('div');
+    sb.className='ov-score-big';
+    sb.textContent=score;
+
+    const sl=document.createElement('div');
+    sl.className='ov-score-label';
+    sl.textContent='SKOR AKHIR';
+
+    ov.insertBefore(sl,ovB);
+    ov.insertBefore(sb,sl);
+
+    if(newRecord){
+      const nr=document.createElement('div');
+      nr.className='ov-new-record';
+      nr.textContent='★ REKOR BARU ★';
+      ov.insertBefore(nr,sb);
+    }
+
+    ovB.textContent='↺ MAIN LAGI';
+  }
+
+  if(type==='pause'){
+    ovT.className='ov-title';
+    ovT.innerHTML='PAUSE';
+    ovS.textContent='SPACE ATAU KLIK UNTUK LANJUT';
+    ovB.textContent='▶ LANJUT';
+  }
+}
+
+function hideOv(){ ov.classList.add('gone'); }
+
+/* ── CONTROLS ── */
+const DM={
+  ArrowUp:{x:0,y:-1},w:{x:0,y:-1},W:{x:0,y:-1},
+  ArrowDown:{x:0,y:1},s:{x:0,y:1},S:{x:0,y:1},
+  ArrowLeft:{x:-1,y:0},a:{x:-1,y:0},A:{x:-1,y:0},
+  ArrowRight:{x:1,y:0},d:{x:1,y:0},D:{x:1,y:0},
+};
+
+document.addEventListener('keydown',e=>{
+  if(DM[e.key]){ e.preventDefault(); tryDir(DM[e.key]); }
+  if(e.key===' '){ e.preventDefault();
+    if(!dead&&running) togglePause();
+    else if(!ov.classList.contains('gone')) pressOv();
+  }
+  if(e.key==='Enter') pressOv();
+});
+
+function tryDir(nd){
+  if(!running||paused) return;
+  if(nd.x !== -dir.x || nd.y !== -dir.y) queued=nd;
+}
+
+document.getElementById('dU').addEventListener('click',()=>tryDir({x:0,y:-1}));
+document.getElementById('dD').addEventListener('click',()=>tryDir({x:0,y:1}));
+document.getElementById('dL').addEventListener('click',()=>tryDir({x:-1,y:0}));
+document.getElementById('dR').addEventListener('click',()=>tryDir({x:1,y:0}));
+
+// swipe
+let ts=null;
+canvas.addEventListener('touchstart',e=>{ts={x:e.touches[0].clientX,y:e.touches[0].clientY};e.preventDefault();},{passive:false});
+canvas.addEventListener('touchend',e=>{
+  if(!ts) return;
+  const dx=e.changedTouches[0].clientX-ts.x, dy=e.changedTouches[0].clientY-ts.y;
+  if(Math.abs(dx)>Math.abs(dy)) tryDir(dx>0?{x:1,y:0}:{x:-1,y:0});
+  else tryDir(dy>0?{x:0,y:1}:{x:0,y:-1});
+  ts=null; e.preventDefault();
+},{passive:false});
+
+ovB.addEventListener('click',pressOv);
+btnPause.addEventListener('click',()=>{ if(running&&!dead) togglePause(); });
+btnRestart.addEventListener('click',restart);
+
+function pressOv(){
+  if(ov.classList.contains('gone')) return;
+  hideOv();
+  if(!running||dead){ init(); running=true; draw(); loop(); }
+  else if(paused) resumeGame();
+}
+
+function togglePause(){ paused?resumeGame():pauseGame(); }
+
+function pauseGame(){
+  paused=true;
+  btnPause.textContent='LANJUT';
+  showOv('pause');
+}
+
+function resumeGame(){
+  paused=false;
+  btnPause.textContent='PAUSE';
+  hideOv();
+  loop();
+}
+
+function restart(){
+  clearTimeout(tid);
+  running=false; dead=false; paused=false;
+  btnPause.textContent='PAUSE';
+  hideOv();
+  init(); running=true; draw(); loop();
+}
+
+/* ── BOOT ── */
+init();
+draw();
+showOv('start');
+
+})();
+</script>
+</body>
+</html>
